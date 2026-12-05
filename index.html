@@ -45,7 +45,6 @@ button{border:0;background:var(--accent);color:white;font-weight:650;cursor:poin
 <section class="card"><h2>返済履歴</h2><div id="history"><p class="empty">まだ返済記録はありません。</p></div><button class="secondary" id="export">履歴をバックアップ（JSON）</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" hidden></section>
 <p class="foot">Supabaseの共有データを表示しています。大切な記録は定期的にバックアップしてください。</p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const INITIAL=3600000, SUPABASE_URL="https://ufslnwzmrrvfbldlkzwl.supabase.co", SUPABASE_KEY="sb_publishable__vbU0FuCVMa8uj-5DSxfGQ_oz5XFxQS";
 let records=[],supabase=null,remoteReady=false;
@@ -59,7 +58,7 @@ $('remaining').textContent=yen(remain);$('paid').textContent=yen(total);$('progr
 let ym=monthKey(viewYear,viewMonth),monthRecords=records.filter(r=>(r.date||"").startsWith(ym)),mt=monthRecords.reduce((s,r)=>s+Number(r.amount||0),0);$('month').textContent=yen(mt);$('calendarMonthTotal').textContent=yen(mt);$('monthTitle').textContent=viewYear+"年"+(viewMonth+1)+"月";
 renderCalendar();renderDetails();renderHistory();}
 function renderCalendar(){let el=$('calendar');el.innerHTML="";["日","月","火","水","木","金","土"].forEach(w=>{let x=document.createElement("div");x.className="weekday";x.textContent=w;el.appendChild(x)});
-let first=new Date(viewYear,viewMonth,1).getDay(),days=new Date(viewYear,viewMonth+1,0).getDate();
+let firstDate=new Date(viewYear,viewMonth,1,12,0,0);let first=firstDate.getDay();let lastDate=new Date(viewYear,viewMonth+1,0,12,0,0);let days=lastDate.getDate();
 for(let i=0;i<first;i++){let e=document.createElement("div");e.className="day emptyday";el.appendChild(e)}
 for(let day=1;day<=days;day++){let date=monthKey(viewYear,viewMonth)+"-"+String(day).padStart(2,"0"),items=records.filter(r=>r.date===date),sum=items.reduce((s,r)=>s+Number(r.amount||0),0),hasMemo=items.some(r=>String(r.memo||"").trim()),b=document.createElement("button");b.type="button";b.className="day"+(items.length?" hasrecords":"")+(hasMemo?" hasmemo":"")+(date===selectedDate?" selected":"")+(date===localDate(new Date())?" today":"");b.innerHTML='<div class="daynum"></div><div class="dayamt"></div>';b.querySelector(".daynum").textContent=day;b.querySelector(".dayamt").textContent=sum?yen(sum):"";b.setAttribute("aria-label",date+(sum?" 返済 "+sum+"円":"")+(hasMemo?" メモあり":""));b.onclick=()=>{selectedDate=date;renderCalendar();renderDetails()};el.appendChild(b)}}
 function renderDetails(){$('detailTitle').textContent=selectedDate+" の返済記録";let items=records.filter(r=>r.date===selectedDate).sort((a,b)=>String(a.id).localeCompare(String(b.id))),el=$('dateDetails');el.innerHTML="";if(!items.length){let p=document.createElement("p");p.className="empty";p.textContent="この日の返済記録はありません。";el.appendChild(p);return}
@@ -68,10 +67,26 @@ function renderHistory(){let h=$('history');h.innerHTML="";if(!records.length){h
 [...records].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).forEach(r=>{let row=document.createElement("div");row.className="entry";let left=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=yen(Number(r.amount));sm.textContent=(r.date||"")+(r.memo?" · "+r.memo:"");left.append(b,sm);let right=document.createElement("div");right.className="amount";right.textContent=yen(Number(r.amount));row.append(left,right);h.appendChild(row)})}
 async function loadRemote(){let {data,error}=await supabase.from("repayments").select("id,amount,repayment_date,memo,created_at").order("repayment_date",{ascending:false});if(error){$('history').innerHTML='<p class="empty">読み込みエラー：'+escapeHtml(error.message)+'</p>';return}records=(data||[]).map(r=>({id:r.id,date:r.repayment_date,amount:Number(r.amount),memo:r.memo||""}));remoteReady=true;render()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('prevMonth').onclick=()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--}render()};
-$('nextMonth').onclick=()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++}render()};
+$('nextMonth').addEventListener("click",()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++}render()});
+$('prevMonth').addEventListener("click",()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--}render()});
+// カレンダーはSupabaseの通信完了を待たずに先に表示・操作可能にする
+render();
 $('form').addEventListener("submit",async e=>{e.preventDefault();if(!remoteReady){alert("まだデータベースに接続できていません。少し待ってからもう一度試してください。");return}let amount=Number($('amount').value),date=$('date').value,memo=$('memo').value.trim();if(!date||!Number.isFinite(amount)||amount<=0)return;let {data,error}=await supabase.from("repayments").insert({amount,repayment_date:date,memo}).select("id,amount,repayment_date,memo,created_at").single();if(error){alert("保存できませんでした："+error.message+"\nSupabaseのINSERTポリシーを確認してください。");return}records.unshift({id:data.id,date:data.repayment_date,amount:Number(data.amount),memo:data.memo||""});$('amount').value="";$('memo').value="";selectedDate=date;let d=new Date(date+"T12:00:00");viewYear=d.getFullYear();viewMonth=d.getMonth();render()});
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify({initialDebt:INITIAL,records},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="futari-repayment-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').hidden=true;$('importFile').hidden=true;
-(async()=>{try{if(!window.supabase)throw new Error("Supabaseライブラリを読み込めませんでした");supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await loadRemote()}catch(e){$('history').innerHTML='<p class="empty">Supabaseに接続できませんでした：'+escapeHtml(e.message)+'</p>'}})();
+(async()=>{try{
+  if(!window.supabase){
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      script.async=true;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。"));
+      document.head.appendChild(script);
+    });
+  }
+  if(!window.supabase)throw new Error("Supabaseライブラリを読み込めませんでした");
+  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  await loadRemote();
+}catch(e){$('history').innerHTML='<p class="empty">Supabaseに接続できませんでした：'+escapeHtml(e.message)+'</p>'}})();
 </script></body></html>
