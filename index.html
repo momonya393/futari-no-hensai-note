@@ -74,19 +74,17 @@ render();
 $('form').addEventListener("submit",async e=>{e.preventDefault();if(!remoteReady){alert("まだデータベースに接続できていません。少し待ってからもう一度試してください。");return}let amount=Number($('amount').value),date=$('date').value,memo=$('memo').value.trim();if(!date||!Number.isFinite(amount)||amount<=0)return;let {data,error}=await supabase.from("repayments").insert({amount,repayment_date:date,memo}).select("id,amount,repayment_date,memo,created_at").single();if(error){alert("保存できませんでした："+error.message+"\nSupabaseのINSERTポリシーを確認してください。");return}records.unshift({id:data.id,date:data.repayment_date,amount:Number(data.amount),memo:data.memo||""});$('amount').value="";$('memo').value="";selectedDate=date;let d=new Date(date+"T12:00:00");viewYear=d.getFullYear();viewMonth=d.getMonth();render()});
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify({initialDebt:INITIAL,records},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="futari-repayment-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').hidden=true;$('importFile').hidden=true;
-(async()=>{try{
-  if(!window.supabase){
-    await new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js";
-      script.async=true;
-      script.onload=resolve;
-      script.onerror=()=>reject(new Error("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。"));
-      document.head.appendChild(script);
-    });
+(async()=>{
+  try{
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    await loadRemote();
+  }catch(e){
+    $('history').innerHTML =
+      '<p class="empty">Supabaseに接続できませんでした：'+
+      escapeHtml(e.message)+'</p>';
   }
-  if(!window.supabase)throw new Error("Supabaseライブラリを読み込めませんでした");
-  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  await loadRemote();
-}catch(e){$('history').innerHTML='<p class="empty">Supabaseに接続できませんでした：'+escapeHtml(e.message)+'</p>'}})();
-</script></body></html>
+})();
+</script>
+</body>
+</html>
