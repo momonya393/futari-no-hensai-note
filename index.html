@@ -78,7 +78,7 @@ $('importBtn').hidden=true;$('importFile').hidden=true;
   if(!window.supabase){
     await new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      script.src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js";
       script.async=true;
       script.onload=resolve;
       script.onerror=()=>reject(new Error("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。"));
