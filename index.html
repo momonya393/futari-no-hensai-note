@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5eee7">
+<title>ふたりの返済ノート</title>
+<style>
+:root{--bg:#f5eee7;--paper:#fffdfb;--ink:#55463d;--muted:#9a887b;--accent:#b79a82;--line:#eadfd5;--soft:#f8f2ed}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f8f2ec,#efe4da);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+main{max-width:620px;margin:auto;padding:22px 14px 40px}.top{text-align:center;padding:15px 0 20px}.flower{font-size:24px}.eyebrow{letter-spacing:.16em;font-size:10px;color:var(--muted);margin:8px 0}h1{font-weight:650;font-size:25px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:8px}
+.card{background:rgba(255,253,251,.96);border:1px solid #fff;border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #6d4d3210}
+.label{font-size:12px;color:var(--muted)}.big{font-size:34px;font-weight:700;letter-spacing:-.04em;margin:8px 0 12px;font-variant-numeric:tabular-nums}.bar{height:9px;background:#eee5dd;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--soft);border-radius:15px;padding:14px}.stat strong{display:block;font-size:20px;margin-top:7px}
+h2{font-size:16px;margin:0 0 15px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+input,select,button{font:inherit;width:100%;border-radius:12px;border:1px solid var(--line);background:white;color:var(--ink);padding:12px}
+button{border:0;background:var(--accent);color:white;font-weight:650;cursor:pointer;margin-top:12px}button.secondary{background:#eee4db;color:var(--ink)}button.danger{background:transparent;color:#a36d5e;border:1px solid #eadfd5;width:auto;padding:6px 10px;margin:0;font-size:12px}
+.full{grid-column:1/-1}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}.entry{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.entry:last-child{border-bottom:0}.entry small{display:block;color:var(--muted);margin-top:4px}.amount{font-weight:700;white-space:nowrap}.empty{color:var(--muted);font-size:13px}
+.monthnav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.monthnav button{width:auto;min-width:48px;margin:0;padding:9px 14px}.monthname{font-size:19px;font-weight:700;text-align:center;flex:1}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{min-width:0;text-align:center;font-size:11px;color:var(--muted);padding:5px 0}.day{width:auto;min-width:0;min-height:66px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px 3px;text-align:center;cursor:pointer;min-width:0}.day.emptyday{background:transparent;border:0;cursor:default}.day.selected{outline:2px solid var(--accent);background:#f8f0e9}.day.today{border-color:var(--accent)}.daynum{font-size:12px}.dayamt{font-size:10px;font-weight:700;color:#94775f;margin-top:7px;overflow-wrap:anywhere}.day.hasrecords{background:#f9f3ed}.day.hasmemo{background:#e9d9ca;border-color:#c7aa91}.monthsum{display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:13px 15px;border-radius:14px;margin-top:12px}.monthsum strong{font-size:19px}.detailhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.detailhead h2{margin:0}.foot{text-align:center;font-size:11px;color:var(--muted);line-height:1.7;margin:20px 5px}
+[hidden]{display:none!important}
+@media(max-width:390px){.day{min-height:58px}.dayamt{font-size:9px}.card{padding:15px}.big{font-size:30px}}
+</style></head>
+<body><main>
+<header class="top"><div class="flower">✿ ♡ ✿</div><div class="eyebrow">MOMO & DIA · TOGETHER</div><h1>ふたりの返済ノート</h1><div class="sub">ふたりで少しずつ、完済を目指そう。</div></header>
+<section class="card"><div class="label">ふたりの借金・残り</div><div class="big" id="remaining">¥3,600,000</div><div class="bar"><span id="progress"></span></div><div class="label" style="margin-top:9px" id="progressText">返済済み ¥0 · 0%</div></section>
+<section class="stats"><div class="stat"><div class="label">今月の返済額</div><strong id="month">¥0</strong></div><div class="stat"><div class="label">累計返済額</div><strong id="paid">¥0</strong></div></section>
+<section class="card"><h2>✿ 月ごとの返済カレンダー</h2>
+<div class="monthnav"><button class="secondary" id="prevMonth" type="button">‹ 前月</button><div class="monthname" id="monthTitle">2026年12月</div><button class="secondary" id="nextMonth" type="button">翌月 ›</button></div>
+<div class="calendar" id="calendar">
+<div class="weekday">日</div><div class="weekday">月</div><div class="weekday">火</div><div class="weekday">水</div><div class="weekday">木</div><div class="weekday">金</div><div class="weekday">土</div>
+<div class="day emptyday"></div>
+<div class="day"><div class="daynum">1</div><div class="dayamt"></div></div><div class="day"><div class="daynum">2</div><div class="dayamt"></div></div><div class="day"><div class="daynum">3</div><div class="dayamt"></div></div><div class="day"><div class="daynum">4</div><div class="dayamt"></div></div><div class="day"><div class="daynum">5</div><div class="dayamt"></div></div><div class="day"><div class="daynum">6</div><div class="dayamt"></div></div>
+<div class="day"><div class="daynum">7</div><div class="dayamt"></div></div><div class="day"><div class="daynum">8</div><div class="dayamt"></div></div><div class="day"><div class="daynum">9</div><div class="dayamt"></div></div><div class="day"><div class="daynum">10</div><div class="dayamt"></div></div><div class="day"><div class="daynum">11</div><div class="dayamt"></div></div><div class="day"><div class="daynum">12</div><div class="dayamt"></div></div><div class="day"><div class="daynum">13</div><div class="dayamt"></div></div>
+<div class="day"><div class="daynum">14</div><div class="dayamt"></div></div><div class="day"><div class="daynum">15</div><div class="dayamt"></div></div><div class="day"><div class="daynum">16</div><div class="dayamt"></div></div><div class="day"><div class="daynum">17</div><div class="dayamt"></div></div><div class="day"><div class="daynum">18</div><div class="dayamt"></div></div><div class="day"><div class="daynum">19</div><div class="dayamt"></div></div><div class="day"><div class="daynum">20</div><div class="dayamt"></div></div>
+<div class="day"><div class="daynum">21</div><div class="dayamt"></div></div><div class="day"><div class="daynum">22</div><div class="dayamt"></div></div><div class="day"><div class="daynum">23</div><div class="dayamt"></div></div><div class="day"><div class="daynum">24</div><div class="dayamt"></div></div><div class="day"><div class="daynum">25</div><div class="dayamt"></div></div><div class="day"><div class="daynum">26</div><div class="dayamt"></div></div><div class="day"><div class="daynum">27</div><div class="dayamt"></div></div>
+<div class="day"><div class="daynum">28</div><div class="dayamt"></div></div><div class="day"><div class="daynum">29</div><div class="dayamt"></div></div><div class="day"><div class="daynum">30</div><div class="dayamt"></div></div><div class="day"><div class="daynum">31</div><div class="dayamt"></div></div>
+</div>
+<div class="monthsum"><span class="label">この月の返済合計</span><strong id="calendarMonthTotal">¥0</strong></div>
+</section>
+<section class="card"><div class="detailhead"><h2 id="detailTitle">日付ごとの記録</h2></div><div id="dateDetails"><p class="empty">カレンダーの日付を押すと、その日の返済内容とメモが表示されます。</p></div></section>
+<section class="card" id="recordCard"><h2>＋ 返済を記録する</h2><form id="form"><div class="formgrid">
+<div class="full"><label for="date">返済日</label><input id="date" type="date" required></div>
+<div class="full"><label for="amount">返済金額（円）</label><input id="amount" type="number" min="1" step="1" placeholder="例：30000" required></div>
+<div class="full"><label for="memo">メモ（任意）</label><input id="memo" maxlength="200" placeholder="例：11月分の返済"></div>
+</div><button type="submit">返済を記録する ♡</button></form><div class="hint">返済日・金額・メモを記録すると、ふたりで同じカレンダーを共有できます。</div></section>
+<section class="card"><h2>返済履歴</h2><div id="history"><p class="empty">まだ返済記録はありません。</p></div><button class="secondary" id="export">履歴をバックアップ（JSON）</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" hidden></section>
+<p class="foot">Supabaseの共有データを表示しています。大切な記録は定期的にバックアップしてください。</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const INITIAL=3600000, SUPABASE_URL="https://ufslnwzmrrvfbldlkzwl.supabase.co", SUPABASE_KEY="sb_publishable__vbU0FuCVMa8uj-5DSxfGQ_oz5XFxQS";
+let records=[],supabase=null,remoteReady=false;
+const yen=n=>"¥"+Math.max(0,Number(n)||0).toLocaleString("ja-JP"),$=id=>document.getElementById(id);
+const now=new Date();let viewYear=now.getFullYear(),viewMonth=now.getMonth(),selectedDate=localDate(now);
+function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+$('date').value=localDate(now);
+function monthKey(y,m){return y+"-"+String(m+1).padStart(2,"0")}
+function render(){let total=records.reduce((s,r)=>s+Number(r.amount||0),0),remain=Math.max(0,INITIAL-total),pct=Math.min(100,total/INITIAL*100);
+$('remaining').textContent=yen(remain);$('paid').textContent=yen(total);$('progress').style.width=pct+"%";$('progressText').textContent="返済済み "+yen(total)+" · "+pct.toFixed(1)+"%";
+let ym=monthKey(viewYear,viewMonth),monthRecords=records.filter(r=>(r.date||"").startsWith(ym)),mt=monthRecords.reduce((s,r)=>s+Number(r.amount||0),0);$('month').textContent=yen(mt);$('calendarMonthTotal').textContent=yen(mt);$('monthTitle').textContent=viewYear+"年"+(viewMonth+1)+"月";
+renderCalendar();renderDetails();renderHistory();}
+function renderCalendar(){let el=$('calendar');el.innerHTML="";["日","月","火","水","木","金","土"].forEach(w=>{let x=document.createElement("div");x.className="weekday";x.textContent=w;el.appendChild(x)});
+let first=new Date(viewYear,viewMonth,1).getDay(),days=new Date(viewYear,viewMonth+1,0).getDate();
+for(let i=0;i<first;i++){let e=document.createElement("div");e.className="day emptyday";el.appendChild(e)}
+for(let day=1;day<=days;day++){let date=monthKey(viewYear,viewMonth)+"-"+String(day).padStart(2,"0"),items=records.filter(r=>r.date===date),sum=items.reduce((s,r)=>s+Number(r.amount||0),0),hasMemo=items.some(r=>String(r.memo||"").trim()),b=document.createElement("button");b.type="button";b.className="day"+(items.length?" hasrecords":"")+(hasMemo?" hasmemo":"")+(date===selectedDate?" selected":"")+(date===localDate(new Date())?" today":"");b.innerHTML='<div class="daynum"></div><div class="dayamt"></div>';b.querySelector(".daynum").textContent=day;b.querySelector(".dayamt").textContent=sum?yen(sum):"";b.setAttribute("aria-label",date+(sum?" 返済 "+sum+"円":"")+(hasMemo?" メモあり":""));b.onclick=()=>{selectedDate=date;renderCalendar();renderDetails()};el.appendChild(b)}}
+function renderDetails(){$('detailTitle').textContent=selectedDate+" の返済記録";let items=records.filter(r=>r.date===selectedDate).sort((a,b)=>String(a.id).localeCompare(String(b.id))),el=$('dateDetails');el.innerHTML="";if(!items.length){let p=document.createElement("p");p.className="empty";p.textContent="この日の返済記録はありません。";el.appendChild(p);return}
+items.forEach(r=>{let row=document.createElement("div");row.className="entry";let left=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=yen(Number(r.amount));sm.textContent=r.memo||"メモなし";left.append(b,sm);let right=document.createElement("div");right.className="amount";right.textContent=yen(Number(r.amount));row.append(left,right);el.appendChild(row)})}
+function renderHistory(){let h=$('history');h.innerHTML="";if(!records.length){h.innerHTML='<p class="empty">まだ返済記録はありません。</p>';return}
+[...records].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).forEach(r=>{let row=document.createElement("div");row.className="entry";let left=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=yen(Number(r.amount));sm.textContent=(r.date||"")+(r.memo?" · "+r.memo:"");left.append(b,sm);let right=document.createElement("div");right.className="amount";right.textContent=yen(Number(r.amount));row.append(left,right);h.appendChild(row)})}
+async function loadRemote(){let {data,error}=await supabase.from("repayments").select("id,amount,repayment_date,memo,created_at").order("repayment_date",{ascending:false});if(error){$('history').innerHTML='<p class="empty">読み込みエラー：'+escapeHtml(error.message)+'</p>';return}records=(data||[]).map(r=>({id:r.id,date:r.repayment_date,amount:Number(r.amount),memo:r.memo||""}));remoteReady=true;render()}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('prevMonth').onclick=()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--}render()};
+$('nextMonth').onclick=()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++}render()};
+$('form').addEventListener("submit",async e=>{e.preventDefault();if(!remoteReady){alert("まだデータベースに接続できていません。少し待ってからもう一度試してください。");return}let amount=Number($('amount').value),date=$('date').value,memo=$('memo').value.trim();if(!date||!Number.isFinite(amount)||amount<=0)return;let {data,error}=await supabase.from("repayments").insert({amount,repayment_date:date,memo}).select("id,amount,repayment_date,memo,created_at").single();if(error){alert("保存できませんでした："+error.message+"\nSupabaseのINSERTポリシーを確認してください。");return}records.unshift({id:data.id,date:data.repayment_date,amount:Number(data.amount),memo:data.memo||""});$('amount').value="";$('memo').value="";selectedDate=date;let d=new Date(date+"T12:00:00");viewYear=d.getFullYear();viewMonth=d.getMonth();render()});
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({initialDebt:INITIAL,records},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="futari-repayment-backup.json";a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').hidden=true;$('importFile').hidden=true;
+(async()=>{try{if(!window.supabase)throw new Error("Supabaseライブラリを読み込めませんでした");supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await loadRemote()}catch(e){$('history').innerHTML='<p class="empty">Supabaseに接続できませんでした：'+escapeHtml(e.message)+'</p>'}})();
+</script></body></html>
